@@ -8,13 +8,12 @@ void load_data(struct AddressBook *addressBook)
         return;
     }
 
-    do
+    fscanf(file,"%d\n",&addressBook->contactCount);
+    for(int i=0; i< addressBook->contactCount; i++)
     {
-        fscanf(file, "%[^,],%[^,],%[^,]\n",addressBook->contacts[addressBook->contactCount].name, addressBook->contacts[addressBook->contactCount].phone, addressBook->contacts[addressBook->contactCount].email);
-        addressBook->contactCount++;
-    } while (!EOF);
+        fscanf(file, " %[^,],%[^,],%[^\n]",addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);
+    }
     
-
     fclose(file);
 }
 
@@ -46,7 +45,7 @@ int validate_email(char email[], struct AddressBook *addressBook)
     //checking if the first character is an alphabet
     if(!(isalpha(email[0])))
     {
-        printf(RED"First character is not an alphabet"RESET);
+        printf(RED"First character is not an alphabet\n"RESET);
         return 0;
     }
 
@@ -128,7 +127,7 @@ int validate_phone(char *phone,struct AddressBook *addressBook)
      int phone_length = strlen(phone);
      if(phone_length != 10)
      {
-         printf(RED"Enter a valid phone number \n"RESET);
+         printf(RED"Phone number should be 10 digits long\n"RESET);
          return 0;
      }
 
@@ -156,9 +155,11 @@ int validate_phone(char *phone,struct AddressBook *addressBook)
         {
             if(strcmp(phone,addressBook -> contacts[i].phone) == 0)
             {
+                printf(RED"Phone number already exists\n"RESET);
                 return 0;
             }
         }
+        
      }
      return 1;
 
@@ -286,7 +287,7 @@ void search_contact(struct AddressBook *addressBook)
                             {
                                 printf(GREEN"Contact found\n"RESET);
                             }                        
-                                found = 1;
+                            found = 1;
                             printf("\nIndex: %d\tName: %s\tPhone: %s\tEmail: %s\n",sign, addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);
                             addressBook->index_record[addressBook->ir_size] = i;
                             addressBook->ir_size++;
@@ -328,7 +329,7 @@ void search_contact(struct AddressBook *addressBook)
                                 printf(GREEN"Contact found\n"RESET);
                             }
                             found = 1;
-                            printf("Index: %d\tName: %s\tPhone: %s\tEmail: %s\n",sign, addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);
+                            printf("\nIndex: %d\tName: %s\tPhone: %s\tEmail: %s\n",sign, addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);
                             addressBook->index_record[addressBook->ir_size] = i;
                             addressBook->ir_size++;
                             sign++;
@@ -388,20 +389,20 @@ void search_contact(struct AddressBook *addressBook)
 }
 void edit_contact(struct AddressBook *addressBook)
 {
+    addressBook->ir_size = 0;
 
     // check if contact count if its "0"
-        //print error message
     if(addressBook->contactCount == 0)
     {
-        printf(RED"NO contacts found"RESET);
+        //print error message
+        printf(RED"NO contacts found\n"RESET);
         return;
     }
     
     search_contact(addressBook);
-
-    if(addressBook->ir_size > 0)
-    {
-        int temp_size=addressBook->ir_size-1;
+    
+        int temp_size=addressBook->index_record[addressBook->ir_size - 1];
+        
         if(addressBook->ir_size >1)
         {
             //managing duplicate search results
@@ -409,8 +410,10 @@ void edit_contact(struct AddressBook *addressBook)
             printf("Choose a contact you want to edit: ");
             scanf("%d",&contact_selection);
             //ir_size = contact_selection;
-            temp_size = addressBook->index_record[contact_selection-1];
+            temp_size = addressBook->index_record[contact_selection - 1];
         }
+
+        
         int edit_option=0;
         do
         {
@@ -423,35 +426,58 @@ void edit_contact(struct AddressBook *addressBook)
                 char new_name[50];
                 printf("Enter new name: ");
                 scanf(" %[^\n]",new_name);
-                validate_name(new_name);
+                int valid_result = validate_name(new_name);
                 //strcpy(addressBook->index_record[addressBook->ir_size-1].name,new_name);
-                strcpy(addressBook->contacts[temp_size].name,new_name);
-                printf(GREEN"Name edited successfully\n"RESET);
-                break;
+                if(valid_result == 1)
+                {
+                    strcpy(addressBook->contacts[temp_size].name,new_name);
+                    printf(GREEN"Name edited successfully\n"RESET);
+                    break;
+                }
+                else
+                {
+                    printf(RED"Invalid name entered\n"RESET);
+                }
+                //strcpy(addressBook->contacts[temp_size-1].name,new_name);
+                //printf(GREEN"Name edited successfully\n"RESET);
 
             case 2:
             //case to edit phone number
                 char new_phone[11];
                 printf("Enter new number: ");
                 scanf("%s",new_phone);
-                validate_phone(new_phone,addressBook);
-                strcpy(addressBook->contacts[temp_size].phone,new_phone);
-                printf(GREEN"Number edited successfully\n"RESET);
-                break;
+                int valid_phone = validate_phone(new_phone,addressBook);
+                if(valid_phone == 1)
+                {
+                    strcpy(addressBook->contacts[temp_size].phone,new_phone);
+                    printf(GREEN"Number edited successfully\n"RESET);
+                    break;
+                }
+                else
+                {
+                    printf(RED"Invalid phone number entered\n"RESET);
+                }
 
             case 3:
             //case to edit email
                 char new_email[50];
-                printf("Enter new Email");
+                printf("Enter new Email: ");
                 scanf("%s",new_email);
-                validate_email(new_email,addressBook);
-                strcpy(addressBook->contacts[temp_size].email,new_email);
-                printf(GREEN"Email edited successfully\n"RESET);
-                break;
+                int valid_email = validate_email(new_email,addressBook);
+                if(valid_email == 1)
+                {
+                    strcpy(addressBook->contacts[temp_size].email,new_email);
+                    printf(GREEN"Email edited successfully\n"RESET);
+                    break;
+                }
+                else
+                {
+                    printf(RED"Invalid email entered\n"RESET);
+                } 
 
             case 4:
             //case to exit the loop after completion of editing 
-                printf(GREEN"Contacted editing completed\n"RESET);
+                printf(GREEN"Exiting edit menu\n"RESET);
                 break;
             
             default:
@@ -461,19 +487,18 @@ void edit_contact(struct AddressBook *addressBook)
             }
 
         } while (edit_option != 4);
-    }
 
 }
 void delete_contact(struct AddressBook *addressBook)
 {
     if(addressBook->contactCount == 0)
     {
-        printf(RED"NO contacts found"RESET);
+        printf(RED"NO contacts found\n"RESET);
         return;
     }
 
     search_contact(addressBook);
-    int temp_size=addressBook->ir_size-1;
+    int temp_size=addressBook->index_record[0];
     if(addressBook->ir_size > 0)
     {
         if(addressBook->ir_size > 1)
@@ -491,8 +516,8 @@ void delete_contact(struct AddressBook *addressBook)
         do
         {
             //asking confirmation if you want to delete or not
-            printf(GREEN"Enter Y if you want to confirm deletion (or) press N if you want to abort deletion"RESET);
-            scanf("%c",&confirmation);
+            printf(GREEN"Enter Y if you want to confirm deletion (or) press N if you want to abort deletion : "RESET);
+            scanf(" %c",&confirmation);
             //contact deletion 
             if(confirmation == 'y' || confirmation == 'Y')
             {
@@ -501,22 +526,23 @@ void delete_contact(struct AddressBook *addressBook)
                 {
                     addressBook->contacts[i] = addressBook->contacts[i+1];
                 }
-                printf(GREEN"Contact deletion successful"RESET);
+                printf(GREEN"Contact deletion successful\n"RESET);
+                addressBook->contactCount--;
+                break;
             }
             //aborting contact deletion 
             else if(confirmation == 'n' || confirmation == 'N')
             {
                 printf(GREEN"Contact deletion failed\n"RESET);
+                break;
             }
             //asking user to choose only Y or N option
-            else
+            else 
             {
                 printf(RED"Choose in Y | N only"RESET);
             }
-        } while (confirmation != 'y' || confirmation != 'Y' || confirmation != 'n' || confirmation != 'N');
+        } while (confirmation != 'y' && confirmation != 'Y' && confirmation != 'n' && confirmation != 'N');
         
-        //decrement contacts count 
-        addressBook->contactCount--;
     }
         
 }
@@ -525,7 +551,7 @@ void list_contacts(struct AddressBook *addressBook)
     // if there are no contacts there
     if(addressBook->contactCount == 0)
     {
-        printf(RED"NO contacts found"RESET);
+        printf(RED"NO contacts found\n"RESET);
         return;
     }
 
@@ -541,9 +567,10 @@ void list_contacts(struct AddressBook *addressBook)
     {
     case 1:
     //sorting contacts by name
-        for(i=1 ;i< (addressBook->contactCount)-1; i++)
+        
+        for(i=0 ;i< addressBook->contactCount-1; i++)
         {
-            for(int j=0 ;j < (addressBook->contactCount)-i; j++)
+            for(int j=0 ;j < addressBook->contactCount-1; j++)
             {
                 if(strcmp(addressBook->contacts[j].name,addressBook->contacts[j+1].name) > 0)
                 {
@@ -556,9 +583,9 @@ void list_contacts(struct AddressBook *addressBook)
         break;
     case 2:
     //sorting contacts by phone
-        for(i=1 ;i< (addressBook->contactCount)-1; i++)
+        for(i=0 ;i< addressBook->contactCount-1; i++)
         {
-            for(int j=0 ;j < (addressBook->contactCount)-i; j++)
+            for(int j=0 ;j < addressBook->contactCount-1; j++)
             {
                 if(strcmp(addressBook->contacts[j].phone,addressBook->contacts[j+1].phone) > 0)
                 {
@@ -572,9 +599,9 @@ void list_contacts(struct AddressBook *addressBook)
     
     case 3:
     //sorting contacts by Email
-        for(i=1 ;i< (addressBook->contactCount)-1; i++)
+        for(i=0 ;i< addressBook->contactCount-1; i++)
         {
-            for(int j=0 ;j < (addressBook->contactCount)-i; j++)
+            for(int j=0 ;j < addressBook->contactCount-1; j++)
             {
                 if(strcmp(addressBook->contacts[j].email,addressBook->contacts[j+1].email) > 0)
                 {
@@ -588,20 +615,20 @@ void list_contacts(struct AddressBook *addressBook)
     
     default:
         printf(RED"Enter a valid option\n"RESET);
-        break;
+        return;               
     }
    
     //printing resultant contacts after sorting
+    
     printf("\n");
     printf("+------+----------------------+--------------+------------------------------+\n");
     printf("| S.NO | NAME                 | PHONE        | EMAIL                        |\n");
     printf("+------+----------------------+--------------+------------------------------+\n");
     for(i=0; i< addressBook->contactCount; i++)
     {
-        printf(""| %-4d | %-20s | %-12s | %-28s |\n"",i+1,addressBook->contacts[i].name,addressBook->contacts[i].phone,addressBook->contacts[i].email);
+        printf("\n| %4d | %-20s | %-12s | %-28s |\n",i+1,addressBook->contacts[i].name,addressBook->contacts[i].phone,addressBook->contacts[i].email);
     }
-    printf("+------+----------------------+--------------+------------------------------+\n");
-     
+    printf("\n+------+----------------------+--------------+------------------------------+\n");
 }
 
 // to save contact from this file to database.csv
@@ -615,10 +642,11 @@ void save_contacts(struct AddressBook *addressBook)
         return;
     }
     //run the loop till contact count then 
+    fprintf(file,"%d\n",addressBook->contactCount);
     for(int i=0; i<addressBook->contactCount; i++)
     {
         //using fprintf write the contact details to the file
-        fprintf(file, "%s,%s,%s\n", addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);        
+        fprintf(file,"%s,%s,%s\n", addressBook->contacts[i].name, addressBook->contacts[i].phone, addressBook->contacts[i].email);        
     }
 
     //close the file
